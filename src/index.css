@@ -1,0 +1,108 @@
+@import "tailwindcss";
+
+@theme {
+  --color-canvas: #121210;
+  --color-sidebar: #161613;
+  --color-surface: #1A1A17;
+  --color-surface-hover: #22221E;
+  --color-surface-active: #272722;
+
+  --color-ink: #F3F1EC;
+  --color-ink-secondary: #9C988E;
+  --color-ink-muted: #66635B;
+
+  --color-gold: #E5A95C;
+  --color-sage: #7BB896;
+  --color-coral: #E07A68;
+  --color-ochre: #D9A45B;
+  --color-slate-blue: #7DA3C4;
+
+  --font-sans: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #121210;
+    color: #F3F1EC;
+    color-scheme: dark;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  body {
+    background-color: #121210;
+    color: #F3F1EC;
+    min-height: 100dvh;
+    overflow-x: hidden;
+  }
+
+  input,
+  textarea,
+  select {
+    color-scheme: dark;
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.hairline {
+  border-color: rgba(255, 250, 240, 0.07);
+}
+
+.hairline-hover:hover {
+  border-color: rgba(255, 250, 240, 0.14);
+}
+
+.pb-safe {
+  padding-bottom: max(env(safe-area-inset-bottom, 0px), 0.5rem);
+}
+
+/* Custom warm scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(255, 250, 240, 0.1);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 250, 240, 0.2);
+}
+
+@keyframes modalSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-modal {
+  animation: modalSlideUp 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.animate-fade {
+  animation: fadeIn 0.18s ease-out;
+}
