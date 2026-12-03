@@ -5,6 +5,7 @@ import { AuthScreen } from './components/AuthScreen';
 import { Layout } from './components/Layout';
 import { QuickAddModal } from './components/QuickAddModal';
 import { ToastContainer } from './components/ToastContainer';
+import { ConfirmDialog } from './components/ConfirmDialog';
 import { TodayView } from './views/TodayView';
 import { CalendarView } from './views/CalendarView';
 import { MedicationsView } from './views/MedicationsView';
@@ -49,6 +50,7 @@ const AppShell: React.FC = () => {
       <Layout>{renderView()}</Layout>
       <QuickAddModal />
       <ToastContainer />
+      <ConfirmDialog />
     </>
   );
 };

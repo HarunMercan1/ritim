@@ -21,7 +21,15 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
     deleteCustomItem,
     toggleCustomItemHabitToday,
     toggleCustomItemComplete,
+    confirm,
   } = useApp();
+
+  const askDeleteItem = async (item: { id: string; title: string }) => {
+    const ok = await confirm({ title: 'Kayıt silinsin mi?', message: `"${item.title}" silinecek.` });
+    if (ok) deleteCustomItem(item.id);
+    return ok;
+  };
+
 
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
@@ -174,7 +182,7 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
                 >
                   <button
                     type="button"
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                    className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                       done
                         ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                         : 'border-white/[0.2] hover:border-[#E5A95C]'
@@ -238,16 +246,16 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
                     onClick={() => openEditModal(item)}
                     title="Düzenle"
                     aria-label="Kaydı düzenle"
-                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] cursor-pointer"
+                    className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteCustomItem(item.id)}
+                    onClick={() => void askDeleteItem(item)}
                     title="Sil"
                     aria-label="Kaydı sil"
-                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 cursor-pointer"
+                    className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -317,9 +325,8 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
               <div className="flex items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    deleteCustomItem(editingItem.id);
-                    setEditingItem(null);
+                  onClick={async () => {
+                    if (await askDeleteItem(editingItem)) setEditingItem(null);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                 >

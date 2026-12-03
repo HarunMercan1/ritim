@@ -14,7 +14,15 @@ export const TasksView: React.FC = () => {
     toggleTaskComplete,
     postponeTaskTomorrow,
     deleteTask,
+    confirm,
   } = useApp();
+
+  const askDeleteTask = async (item: { id: string; title: string }) => {
+    const ok = await confirm({ title: 'Görev silinsin mi?', message: `"${item.title}" silinecek.` });
+    if (ok) deleteTask(item.id);
+    return ok;
+  };
+
 
   const [filter, setFilter] = useState<TaskFilter>('active');
   const [title, setTitle] = useState('');
@@ -207,7 +215,7 @@ export const TasksView: React.FC = () => {
                 >
                   <button
                     type="button"
-                    className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                    className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                       task.completed
                         ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                         : 'border-white/[0.2] hover:border-[#E5A95C]'
@@ -217,10 +225,10 @@ export const TasksView: React.FC = () => {
                   </button>
 
                   <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${priorityDot}`} />
+                    <div className="flex items-start sm:items-center gap-2">
+                      <span className={`w-1.5 h-1.5 mt-2 sm:mt-0 rounded-full shrink-0 ${priorityDot}`} />
                       <span
-                        className={`text-[15px] truncate ${
+                        className={`text-[15px] leading-snug line-clamp-2 break-words sm:truncate ${
                           task.completed ? 'line-through text-[#66635B]' : 'text-[#F3F1EC]'
                         }`}
                       >
@@ -262,16 +270,16 @@ export const TasksView: React.FC = () => {
                     onClick={() => openEditModal(task)}
                     title="Düzenle"
                     aria-label="Görevi düzenle"
-                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
+                    className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
                   >
                     <Edit3 className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteTask(task.id)}
+                    onClick={() => void askDeleteTask(task)}
                     title="Sil"
                     aria-label="Görevi sil"
-                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                    className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -354,9 +362,8 @@ export const TasksView: React.FC = () => {
               <div className="flex items-center justify-between gap-2 pt-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    deleteTask(editingTask.id);
-                    setEditingTask(null);
+                  onClick={async () => {
+                    if (await askDeleteTask(editingTask)) setEditingTask(null);
                   }}
                   className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                 >

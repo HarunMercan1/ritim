@@ -46,7 +46,18 @@ export const SettingsView: React.FC = () => {
     syncError,
     lastSyncedAt,
     syncNow,
+    confirm,
   } = useApp();
+
+  const askDeleteModule = async (mod: { id: string; name: string }) => {
+    const count = data.customItems.filter((i) => i.moduleId === mod.id).length;
+    const ok = await confirm({
+      title: 'Modül silinsin mi?',
+      message: `"${mod.name}" modülü${count > 0 ? ` ve içindeki ${count} kayıt` : ''} silinecek.`,
+    });
+    if (ok) deleteCustomModule(mod.id);
+  };
+
 
   const [tab, setTab] = useState<SettingsTab>('modules');
 
@@ -277,7 +288,7 @@ export const SettingsView: React.FC = () => {
                       disabled={idx === 0}
                       onClick={() => reorderModule(mod.id, 'up')}
                       title="Yukarı taşı"
-                      className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] disabled:opacity-25 cursor-pointer"
+                      className="tap-icon p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] disabled:opacity-25 cursor-pointer"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
                     </button>
@@ -286,7 +297,7 @@ export const SettingsView: React.FC = () => {
                       disabled={idx === orderedModules.length - 1}
                       onClick={() => reorderModule(mod.id, 'down')}
                       title="Aşağı taşı"
-                      className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] disabled:opacity-25 cursor-pointer"
+                      className="tap-icon p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] disabled:opacity-25 cursor-pointer"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
                     </button>
@@ -295,7 +306,7 @@ export const SettingsView: React.FC = () => {
                       type="button"
                       onClick={() => openEditModuleModal(mod)}
                       title="Düzenle"
-                      className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+                      className="tap-icon p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
@@ -303,9 +314,9 @@ export const SettingsView: React.FC = () => {
                     {mod.isCustom && (
                       <button
                         type="button"
-                        onClick={() => deleteCustomModule(mod.id)}
+                        onClick={() => void askDeleteModule(mod)}
                         title="Modülü sil"
-                        className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#E07A68] cursor-pointer"
+                        className="tap-icon p-1.5 rounded-lg text-[#9C988E] hover:text-[#E07A68] cursor-pointer"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

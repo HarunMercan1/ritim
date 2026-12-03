@@ -115,3 +115,45 @@
 .animate-fade {
   animation: fadeIn 0.18s ease-out;
 }
+
+/* --- Telefon kullanımı --- */
+html {
+  /* Çift dokunma yakınlaştırmasını ve 300ms tıklama gecikmesini kaldırır */
+  touch-action: manipulation;
+}
+
+/* iOS, 16px altındaki alanlara odaklanınca sayfayı yakınlaştırır; telefonda engelle */
+@media (max-width: 640px) {
+  input:not([type='checkbox']):not([type='radio']),
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
+/* Dokunmatik ekranlarda küçük ikon düğmeleri için en az 40px dokunma alanı */
+@media (pointer: coarse) {
+  .tap-icon {
+    min-width: 40px;
+    min-height: 40px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tap-icon svg {
+    width: 1rem;
+    height: 1rem;
+  }
+}
+
+/* Küçük onay kutularının görünümü aynı kalır, dokunma alanı genişler */
+.tap-check {
+  position: relative;
+}
+
+.tap-check::before {
+  content: '';
+  position: absolute;
+  inset: -10px;
+}

@@ -23,7 +23,13 @@ import type { Deadline, RecurrenceType } from '../types';
 const CATEGORIES = ['Tümü', 'Fatura', 'Sağlık', 'Resmi', 'Kişisel', 'Diğer'];
 
 export const DeadlinesView: React.FC = () => {
-  const { data, addDeadline, updateDeadline, deleteDeadline, toggleDeadlineComplete } = useApp();
+  const { data, addDeadline, updateDeadline, deleteDeadline, toggleDeadlineComplete, confirm } = useApp();
+
+  const askDeleteDeadline = async (item: { id: string; title: string }) => {
+    const ok = await confirm({ title: 'Tarih silinsin mi?', message: `"${item.title}" silinecek.` });
+    if (ok) deleteDeadline(item.id);
+    return ok;
+  };
 
   const [selectedCategory, setSelectedCategory] = useState('Tümü');
   const [showCompleted, setShowCompleted] = useState(false);
@@ -208,7 +214,7 @@ export const DeadlinesView: React.FC = () => {
                                 ? 'Tamamla ve sonraki döneme taşı'
                                 : 'Tamamlandı işaretle'
                             }
-                            className="mt-0.5 w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
+                            className="tap-check mt-0.5 w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
                           >
                             <Check className="w-3 h-3" strokeWidth={2.5} />
                           </button>
@@ -252,16 +258,16 @@ export const DeadlinesView: React.FC = () => {
                             onClick={() => openEditModal(item)}
                             title="Düzenle"
                             aria-label="Tarihi düzenle"
-                            className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
+                            className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
-                            onClick={() => deleteDeadline(item.id)}
+                            onClick={() => void askDeleteDeadline(item)}
                             title="Sil"
                             aria-label="Tarihi sil"
-                            className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                            className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -311,8 +317,8 @@ export const DeadlinesView: React.FC = () => {
                   </button>
                   <button
                     type="button"
-                    onClick={() => deleteDeadline(item.id)}
-                    className="p-1.5 text-[#66635B] hover:text-[#E07A68] cursor-pointer"
+                    onClick={() => void askDeleteDeadline(item)}
+                    className="tap-icon p-1.5 text-[#66635B] hover:text-[#E07A68] cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -451,9 +457,8 @@ export const DeadlinesView: React.FC = () => {
                 {editing ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      deleteDeadline(editing.id);
-                      setModalOpen(false);
+                    onClick={async () => {
+                      if (await askDeleteDeadline(editing)) setModalOpen(false);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                   >

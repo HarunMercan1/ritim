@@ -76,6 +76,22 @@ function loadInitialState(): AppDataState {
   }
 }
 
+export interface ConfirmOptions {
+  title: string;
+  message?: string;
+  confirmLabel?: string;
+  tone?: 'danger' | 'warning';
+}
+
+// Telefonlarda kısa titreşim geri bildirimi (destekleniyorsa).
+export function haptic(ms = 12) {
+  try {
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') navigator.vibrate(ms);
+  } catch {
+    /* yok say */
+  }
+}
+
 interface AppContextValue {
   data: AppDataState;
   activeView: ActiveView;
@@ -88,6 +104,9 @@ interface AppContextValue {
   toasts: ToastItem[];
   dismissToast: (id: string) => void;
   showToast: (toast: Omit<ToastItem, 'id'>) => void;
+  confirm: (options: ConfirmOptions) => Promise<boolean>;
+  confirmRequest: ConfirmOptions | null;
+  resolveConfirm: (confirmed: boolean) => void;
 
   // Auth / Supabase
   user: User | null;
@@ -352,6 +371,26 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, [syncNow, user]);
 
+  const [confirmRequest, setConfirmRequest] = useState<ConfirmOptions | null>(null);
+  const confirmResolverRef = useRef<((v: boolean) => void) | null>(null);
+
+  const confirm = useCallback((options: ConfirmOptions) => {
+    // Açık bir onay varsa onu iptal sayıp yenisini göster.
+    confirmResolverRef.current?.(false);
+    return new Promise<boolean>((resolve) => {
+      confirmResolverRef.current = resolve;
+      setConfirmRequest(options);
+    });
+  }, []);
+
+  const resolveConfirm = useCallback((confirmed: boolean) => {
+    const resolve = confirmResolverRef.current;
+    confirmResolverRef.current = null;
+    setConfirmRequest(null);
+    if (confirmed) haptic(20);
+    resolve?.(confirmed);
+  }, []);
+
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
   }, []);
@@ -362,7 +401,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setToasts((prev) => [...prev.slice(-2), { ...toast, id }]);
       window.setTimeout(() => {
         setToasts((prev) => prev.filter((t) => t.id !== id));
-      }, 4500);
+      }, toast.onUndo ? 7000 : 4500);
     },
     []
   );
@@ -457,12 +496,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteMedication = useCallback(
     (id: string) => {
+      const removed = latestDataRef.current.medications.find((m) => m.id === id);
+      const removedLogs = latestDataRef.current.medicationLogs.filter((l) => l.medicationId === id);
       setData((prev) => ({
         ...prev,
         medications: prev.medications.filter((m) => m.id !== id),
         medicationLogs: prev.medicationLogs.filter((l) => l.medicationId !== id),
       }));
-      showToast({ message: 'İlaç silindi' });
+      showToast({
+        message: 'İlaç silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removed
+          ? () =>
+              setData((prev) => ({
+                ...prev,
+                medications: [...prev.medications, removed],
+                medicationLogs: [...prev.medicationLogs, ...removedLogs],
+              }))
+          : undefined,
+      });
     },
     [showToast]
   );
@@ -478,6 +530,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const toggleMedicationSlot = useCallback(
     (medicationId: string, slotId: string, date: string = getTodayKey()) => {
+      haptic();
       const med = data.medications.find((m) => m.id === medicationId);
       const existing = data.medicationLogs.find(
         (l) => l.medicationId === medicationId && l.slotId === slotId && l.date === date
@@ -608,17 +661,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteDeadline = useCallback(
     (id: string) => {
+      const removed = latestDataRef.current.deadlines.find((x) => x.id === id);
       setData((prev) => ({
         ...prev,
         deadlines: prev.deadlines.filter((d) => d.id !== id),
       }));
-      showToast({ message: 'Tarih silindi' });
+      showToast({
+        message: 'Tarih silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removed
+          ? () => setData((prev) => ({ ...prev, deadlines: [...prev.deadlines, removed] }))
+          : undefined,
+      });
     },
     [showToast]
   );
 
   const toggleDeadlineComplete = useCallback(
     (id: string) => {
+      haptic();
       const target = data.deadlines.find((d) => d.id === id);
       if (!target) return;
 
@@ -705,17 +766,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteTask = useCallback(
     (id: string) => {
+      const removed = latestDataRef.current.tasks.find((x) => x.id === id);
       setData((prev) => ({
         ...prev,
         tasks: prev.tasks.filter((t) => t.id !== id),
       }));
-      showToast({ message: 'Görev silindi' });
+      showToast({
+        message: 'Görev silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removed
+          ? () => setData((prev) => ({ ...prev, tasks: [...prev.tasks, removed] }))
+          : undefined,
+      });
     },
     [showToast]
   );
 
   const toggleTaskComplete = useCallback(
     (id: string) => {
+      haptic();
       const target = data.tasks.find((t) => t.id === id);
       if (!target) return;
       const next = !target.completed;
@@ -801,11 +870,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteNote = useCallback(
     (id: string) => {
+      const removed = latestDataRef.current.notes.find((x) => x.id === id);
       setData((prev) => ({
         ...prev,
         notes: prev.notes.filter((n) => n.id !== id),
       }));
-      showToast({ message: 'Not silindi' });
+      showToast({
+        message: 'Not silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removed
+          ? () => setData((prev) => ({ ...prev, notes: [...prev.notes, removed] }))
+          : undefined,
+      });
     },
     [showToast]
   );
@@ -861,17 +937,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCustomItem = useCallback(
     (id: string) => {
+      const removed = latestDataRef.current.customItems.find((x) => x.id === id);
       setData((prev) => ({
         ...prev,
         customItems: prev.customItems.filter((i) => i.id !== id),
       }));
-      showToast({ message: 'Kayıt silindi' });
+      showToast({
+        message: 'Kayıt silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removed
+          ? () => setData((prev) => ({ ...prev, customItems: [...prev.customItems, removed] }))
+          : undefined,
+      });
     },
     [showToast]
   );
 
   const toggleCustomItemHabitToday = useCallback(
     (id: string, date: string = getTodayKey()) => {
+      haptic();
       setData((prev) => ({
         ...prev,
         customItems: prev.customItems.map((item) => {
@@ -889,6 +973,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   );
 
   const toggleCustomItemComplete = useCallback((id: string) => {
+    haptic();
     setData((prev) => ({
       ...prev,
       customItems: prev.customItems.map((item) =>
@@ -961,6 +1046,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const deleteCustomModule = useCallback(
     (id: string) => {
+      const before = latestDataRef.current;
+      const removedModule = before.modules.find((m) => m.id === id && m.isCustom);
+      const removedItems = before.customItems.filter((i) => i.moduleId === id);
       setData((prev) => ({
         ...prev,
         modules: prev.modules
@@ -968,7 +1056,22 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
           .map((m, i) => ({ ...m, order: i })),
         customItems: prev.customItems.filter((i) => i.moduleId !== id),
       }));
-      showToast({ message: 'Özel modül silindi' });
+      showToast({
+        message: 'Özel modül silindi',
+        undoLabel: 'Geri Al',
+        onUndo: removedModule
+          ? () =>
+              setData((prev) => {
+                const sorted = [...prev.modules].sort((a, b) => a.order - b.order);
+                sorted.splice(Math.min(removedModule.order, sorted.length), 0, removedModule);
+                return {
+                  ...prev,
+                  modules: sorted.map((m, i) => ({ ...m, order: i })),
+                  customItems: [...prev.customItems, ...removedItems],
+                };
+              })
+          : undefined,
+      });
     },
     [showToast]
   );
@@ -1054,6 +1157,9 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     toasts,
     dismissToast,
     showToast,
+    confirm,
+    confirmRequest,
+    resolveConfirm,
     user,
     authLoading,
     signOut,

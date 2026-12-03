@@ -598,7 +598,7 @@ export const CalendarView: React.FC = () => {
                           <button
                             type="button"
                             onClick={() => toggleDeadlineComplete(deadline.id)}
-                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                            className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                               deadline.completed
                                 ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                                 : 'border-white/[0.2] hover:border-[#7BB896]'
@@ -609,7 +609,7 @@ export const CalendarView: React.FC = () => {
                         ) : (
                           <span
                             title="Gelecek tekrarlanan dönem"
-                            className="w-5 h-5 rounded-md border border-dashed border-[#D9A45B]/40 flex items-center justify-center shrink-0 text-[#D9A45B]"
+                            className="tap-check w-5 h-5 rounded-md border border-dashed border-[#D9A45B]/40 flex items-center justify-center shrink-0 text-[#D9A45B]"
                           >
                             <Repeat className="w-3 h-3" />
                           </span>
@@ -672,7 +672,7 @@ export const CalendarView: React.FC = () => {
                         >
                           <button
                             type="button"
-                            className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
+                            className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-colors cursor-pointer ${
                               task.completed
                                 ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                                 : 'border-white/[0.2] hover:border-[#E5A95C]'
@@ -796,7 +796,7 @@ export const CalendarView: React.FC = () => {
                       <div className="flex items-center gap-3 min-w-0">
                         <button
                           type="button"
-                          className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
+                          className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 ${
                             item.completed
                               ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                               : 'border-white/[0.2]'

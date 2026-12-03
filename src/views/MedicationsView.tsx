@@ -26,7 +26,15 @@ export const MedicationsView: React.FC = () => {
     toggleMedicationSlot,
     adjustMedicationStock,
     isSlotTaken,
+    confirm,
   } = useApp();
+
+  const askDeleteMedication = async (item: { id: string; name: string }) => {
+    const ok = await confirm({ title: 'İlaç silinsin mi?', message: `"${item.name}" silinecek. Alım geçmişi de silinir.` });
+    if (ok) deleteMedication(item.id);
+    return ok;
+  };
+
 
   const todayKey = getTodayKey();
   const todayDayIdx = getDayOfWeekIndex(todayKey);
@@ -166,7 +174,7 @@ export const MedicationsView: React.FC = () => {
                 <div className="flex items-center gap-3.5 min-w-0">
                   <button
                     type="button"
-                    className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                    className={`tap-check w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                       taken
                         ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                         : 'border-white/[0.2] hover:border-[#7BB896]'
@@ -242,15 +250,15 @@ export const MedicationsView: React.FC = () => {
                         type="button"
                         onClick={() => openEditModal(med)}
                         title="Düzenle"
-                        className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#22221E] transition-colors cursor-pointer"
+                        className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#22221E] transition-colors cursor-pointer"
                       >
                         <Edit3 className="w-4 h-4" />
                       </button>
                       <button
                         type="button"
-                        onClick={() => deleteMedication(med.id)}
+                        onClick={() => void askDeleteMedication(med)}
                         title="Sil"
-                        className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                        className="tap-icon p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                       >
                         <Trash2 className="w-4 h-4" />
                       </button>
@@ -552,9 +560,8 @@ export const MedicationsView: React.FC = () => {
                 {editingMed ? (
                   <button
                     type="button"
-                    onClick={() => {
-                      deleteMedication(editingMed.id);
-                      setModalOpen(false);
+                    onClick={async () => {
+                      if (await askDeleteMedication(editingMed)) setModalOpen(false);
                     }}
                     className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                   >

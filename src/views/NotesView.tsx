@@ -11,7 +11,15 @@ export const NotesView: React.FC = () => {
     deleteNote,
     toggleNotePin,
     toggleNoteChecklistItem,
+    confirm,
   } = useApp();
+
+  const askDeleteNote = async (item: { id: string; title: string }) => {
+    const ok = await confirm({ title: 'Not silinsin mi?', message: `"${item.title || 'Başlıksız not'}" silinecek.` });
+    if (ok) deleteNote(item.id);
+    return ok;
+  };
+
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<NoteItem | null>(null);
@@ -131,14 +139,14 @@ export const NotesView: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => openEditModal(note)}
-                      className="p-1.5 rounded-lg text-[#66635B] hover:text-[#F3F1EC] cursor-pointer"
+                      className="tap-icon p-1.5 rounded-lg text-[#66635B] hover:text-[#F3F1EC] cursor-pointer"
                     >
                       <Edit3 className="w-3.5 h-3.5" />
                     </button>
                     <button
                       type="button"
-                      onClick={() => deleteNote(note.id)}
-                      className="p-1.5 rounded-lg text-[#66635B] hover:text-[#E07A68] cursor-pointer"
+                      onClick={() => void askDeleteNote(note)}
+                      className="tap-icon p-1.5 rounded-lg text-[#66635B] hover:text-[#E07A68] cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

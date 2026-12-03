@@ -236,7 +236,7 @@ export const TodayView: React.FC = () => {
                     <button
                       type="button"
                       aria-label={`${dose.medName} alındı`}
-                      className={`w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                      className={`tap-check w-6 h-6 rounded-full border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                         dose.taken
                           ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                           : 'border-white/[0.2] hover:border-[#7BB896]/70 text-transparent'
@@ -329,7 +329,7 @@ export const TodayView: React.FC = () => {
                         type="button"
                         onClick={() => toggleDeadlineComplete(dl.id)}
                         title="Tamamlandı olarak işaretle"
-                        className="w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
+                        className="tap-check w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
                       >
                         <Check className="w-3 h-3" strokeWidth={2.5} />
                       </button>
@@ -405,7 +405,7 @@ export const TodayView: React.FC = () => {
                     >
                       <button
                         type="button"
-                        className={`w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
+                        className={`tap-check w-5 h-5 rounded-md border flex items-center justify-center shrink-0 transition-all cursor-pointer ${
                           task.completed
                             ? 'bg-[#7BB896] border-[#7BB896] text-[#121210]'
                             : 'border-white/[0.2] hover:border-[#E5A95C]'
