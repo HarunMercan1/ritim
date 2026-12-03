@@ -34,6 +34,7 @@ export const SettingsView: React.FC = () => {
     addCustomModule,
     deleteCustomModule,
     updateTelegramSettings,
+    sendDailyReportNow,
     exportDataJson,
     importDataJson,
     resetToSeed,
@@ -61,6 +62,7 @@ export const SettingsView: React.FC = () => {
   // Telegram guide & test state
   const [guideOpen, setGuideOpen] = useState(true);
   const [testingTelegram, setTestingTelegram] = useState(false);
+  const [sendingDailyReport, setSendingDailyReport] = useState(false);
   const [telegramResult, setTelegramResult] = useState<{ ok: boolean; text: string } | null>(null);
 
   // Import file ref & clear confirm
@@ -428,7 +430,7 @@ export const SettingsView: React.FC = () => {
               </div>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-1">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 pt-1">
               <div>
                 <label className="block text-xs text-[#9C988E] mb-1.5">Sabah Özeti Saati</label>
                 <input
@@ -441,8 +443,25 @@ export const SettingsView: React.FC = () => {
                 />
               </div>
 
-              <label className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
-                <span>İlaç saati uyarısı</span>
+              <div>
+                <label className="block text-xs text-[#9C988E] mb-1.5">
+                  Akşam Günlük Rapor Saati
+                </label>
+                <input
+                  type="time"
+                  disabled={!data.telegramSettings.eveningReportEnabled}
+                  value={data.telegramSettings.eveningReportTime}
+                  onChange={(e) =>
+                    updateTelegramSettings({ eveningReportTime: e.target.value })
+                  }
+                  className="w-full px-3 py-2 rounded-xl bg-[#121210] border hairline text-sm font-mono text-[#F3F1EC] disabled:opacity-40"
+                />
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <label className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
+                <span>İlaç saati & unutulan doz uyarısı</span>
                 <input
                   type="checkbox"
                   checked={data.telegramSettings.remindMedications}
@@ -453,7 +472,7 @@ export const SettingsView: React.FC = () => {
                 />
               </label>
 
-              <label className="flex items-center justify-between px-3.5 py-2 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
+              <label className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
                 <span>Yaklaşan tarih uyarısı</span>
                 <input
                   type="checkbox"
@@ -464,21 +483,67 @@ export const SettingsView: React.FC = () => {
                   className="accent-[#7BB896]"
                 />
               </label>
+
+              <label className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
+                <span>İlaç içince / tamamlayınca anlık bildirim</span>
+                <input
+                  type="checkbox"
+                  checked={data.telegramSettings.notifyOnAction}
+                  onChange={(e) =>
+                    updateTelegramSettings({ notifyOnAction: e.target.checked })
+                  }
+                  className="accent-[#7BB896]"
+                />
+              </label>
+
+              <label className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-xs text-[#F3F1EC] cursor-pointer">
+                <span>Akşam günlük rapor özeti</span>
+                <input
+                  type="checkbox"
+                  checked={data.telegramSettings.eveningReportEnabled}
+                  onChange={(e) =>
+                    updateTelegramSettings({ eveningReportEnabled: e.target.checked })
+                  }
+                  className="accent-[#7BB896]"
+                />
+              </label>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t hairline">
+            <div className="flex flex-wrap items-center justify-between gap-2.5 pt-2 border-t hairline">
               <p className="text-xs text-[#66635B]">
-                Otomatik arka plan gönderimi için Supabase Edge Function + Cron hazır gelir.
+                Sabah özeti, ilaç saatleri ve akşam raporu Supabase Cron ile 15 dk&apos;da bir
+                kontrol edilir.
               </p>
-              <button
-                type="button"
-                disabled={testingTelegram}
-                onClick={handleTestTelegram}
-                className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-xs font-semibold hover:bg-[#ebb66f] disabled:opacity-50 transition-colors cursor-pointer"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {testingTelegram ? 'Gönderiliyor...' : 'Test Mesajı Gönder'}
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  disabled={sendingDailyReport}
+                  onClick={async () => {
+                    setSendingDailyReport(true);
+                    const res = await sendDailyReportNow();
+                    setSendingDailyReport(false);
+                    setTelegramResult({
+                      ok: res.ok,
+                      text: res.ok
+                        ? "Günlük rapor Telegram'a gönderildi!"
+                        : res.error || 'Rapor gönderilemedi.',
+                    });
+                  }}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#22221E] border hairline text-xs font-medium text-[#F3F1EC] hover:border-[#7BB896]/45 disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5 text-[#7BB896]" />
+                  {sendingDailyReport ? 'Gönderiliyor...' : 'Günlük Rapor Gönder'}
+                </button>
+                <button
+                  type="button"
+                  disabled={testingTelegram}
+                  onClick={handleTestTelegram}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-xs font-semibold hover:bg-[#ebb66f] disabled:opacity-50 transition-colors cursor-pointer"
+                >
+                  <Send className="w-3.5 h-3.5" />
+                  {testingTelegram ? 'Gönderiliyor...' : 'Test Mesajı Gönder'}
+                </button>
+              </div>
             </div>
 
             {telegramResult && (

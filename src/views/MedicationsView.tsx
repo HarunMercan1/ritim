@@ -45,6 +45,7 @@ export const MedicationsView: React.FC = () => {
   const [stockCount, setStockCount] = useState('');
   const [lowStockThreshold, setLowStockThreshold] = useState('5');
   const [notes, setNotes] = useState('');
+  const [active, setActive] = useState(true);
 
   const openCreateModal = () => {
     setEditingMed(null);
@@ -55,6 +56,7 @@ export const MedicationsView: React.FC = () => {
     setStockCount('30');
     setLowStockThreshold('5');
     setNotes('');
+    setActive(true);
     setModalOpen(true);
   };
 
@@ -69,6 +71,7 @@ export const MedicationsView: React.FC = () => {
       typeof med.lowStockThreshold === 'number' ? String(med.lowStockThreshold) : '5'
     );
     setNotes(med.notes ?? '');
+    setActive(med.active);
     setModalOpen(true);
   };
 
@@ -85,7 +88,7 @@ export const MedicationsView: React.FC = () => {
       lowStockThreshold:
         stockCount !== '' ? Math.max(1, parseInt(lowStockThreshold, 10) || 5) : undefined,
       notes: notes.trim() || undefined,
-      active: editingMed ? editingMed.active : true,
+      active,
     };
 
     if (editingMed) {
@@ -517,20 +520,65 @@ export const MedicationsView: React.FC = () => {
                 </div>
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
-                >
-                  Kaydet
-                </button>
+              {editingMed && (
+                <div className="flex items-center justify-between px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline">
+                  <div>
+                    <span className="text-xs font-medium text-[#F3F1EC] block">
+                      İlaç Takibi Aktif
+                    </span>
+                    <span className="text-[11px] text-[#66635B]">
+                      Duraklatırsan günlük listende ve hatırlatmalarda gizlenir
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={active}
+                    onClick={() => setActive((v) => !v)}
+                    className={`w-10 h-6 rounded-full p-0.5 transition-colors cursor-pointer ${
+                      active ? 'bg-[#7BB896]' : 'bg-white/[0.12]'
+                    }`}
+                  >
+                    <span
+                      className={`block w-5 h-5 rounded-full bg-[#121210] transition-transform ${
+                        active ? 'translate-x-4' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2">
+                {editingMed ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      deleteMedication(editingMed.id);
+                      setModalOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Sil
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
+                  >
+                    Kaydet
+                  </button>
+                </div>
               </div>
             </form>
           </div>

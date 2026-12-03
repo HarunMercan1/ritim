@@ -22,7 +22,7 @@ import type {
   TelegramSettings,
   ToastItem,
 } from '../types';
-import { addDays, advanceRecurrenceDate, getTodayKey } from '../lib/date';
+import { addDays, advanceRecurrenceDate, getDayOfWeekIndex, getTodayKey } from '../lib/date';
 import { createEmptyData, createSeedData, DEFAULT_MODULES, DEFAULT_TELEGRAM_SETTINGS } from '../lib/seed';
 import { isSupabaseConfigured, supabase } from '../lib/supabase';
 import {
@@ -31,6 +31,13 @@ import {
   pushCloudState,
   type SyncedIdSnapshot,
 } from '../lib/supabaseSync';
+import {
+  buildDailyReportMessage,
+  notifyDeadlineCompleted,
+  notifyMedicationTaken,
+  notifyTaskCompleted,
+  sendTelegramMessage,
+} from '../lib/telegram';
 
 const STORAGE_KEY = 'ritim_state_v1';
 
@@ -145,6 +152,7 @@ interface AppContextValue {
 
   // Telegram & Data
   updateTelegramSettings: (patch: Partial<TelegramSettings>) => void;
+  sendDailyReportNow: () => Promise<{ ok: boolean; error?: string }>;
   exportDataJson: () => string;
   importDataJson: (jsonText: string) => { ok: boolean; error?: string };
   resetToSeed: () => void;
@@ -503,6 +511,38 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
               : m
           ),
         }));
+
+        if (med) {
+          const slot = med.slots.find((s) => s.id === slotId);
+          const dayIdx = getDayOfWeekIndex(date);
+          let totalForDay = 0;
+          let takenForDay = 0;
+          for (const m of data.medications) {
+            if (!m.active || !m.daysOfWeek.includes(dayIdx)) continue;
+            for (const sl of m.slots) {
+              totalForDay += 1;
+              const wasTaken =
+                (m.id === medicationId && sl.id === slotId) ||
+                data.medicationLogs.some(
+                  (l) => l.medicationId === m.id && l.slotId === sl.id && l.date === date
+                );
+              if (wasTaken) takenForDay += 1;
+            }
+          }
+          const nextStock =
+            typeof med.stockCount === 'number' ? Math.max(0, med.stockCount - 1) : undefined;
+          void notifyMedicationTaken(data.telegramSettings, {
+            medName: med.name,
+            dosage: med.dosage,
+            slotLabel: slot?.label ?? 'Doz',
+            slotTime: slot?.time ?? '',
+            takenToday: takenForDay,
+            totalToday: totalForDay,
+            stockCount: nextStock,
+            lowStockThreshold: med.lowStockThreshold,
+          });
+        }
+
         showToast({
           message: `${med?.name ?? 'İlaç'} alındı`,
           tone: 'success',
@@ -521,7 +561,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
     },
-    [data.medicationLogs, data.medications, showToast]
+    [data.medicationLogs, data.medications, data.telegramSettings, showToast]
   );
 
   const adjustMedicationStock = useCallback(
@@ -591,6 +631,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
             d.id === id ? { ...d, dueDate: nextDate } : d
           ),
         }));
+        void notifyDeadlineCompleted(data.telegramSettings, {
+          title: target.title,
+          nextDate,
+        });
         showToast({
           message: `${target.title} sonraki döneme taşındı`,
           tone: 'success',
@@ -615,6 +659,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         ),
       }));
       if (nextCompleted) {
+        void notifyDeadlineCompleted(data.telegramSettings, { title: target.title });
         showToast({
           message: `${target.title} tamamlandı`,
           tone: 'success',
@@ -630,7 +675,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
     },
-    [data.deadlines, showToast]
+    [data.deadlines, data.telegramSettings, showToast]
   );
 
   // Tasks
@@ -685,6 +730,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       }));
 
       if (next) {
+        void notifyTaskCompleted(data.telegramSettings, { title: target.title });
         showToast({
           message: 'Görev tamamlandı',
           tone: 'success',
@@ -700,7 +746,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         });
       }
     },
-    [data.tasks, showToast]
+    [data.tasks, data.telegramSettings, showToast]
   );
 
   const postponeTaskTomorrow = useCallback(
@@ -935,6 +981,21 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     }));
   }, []);
 
+  const sendDailyReportNow = useCallback(async () => {
+    const current = latestDataRef.current;
+    const msg = buildDailyReportMessage(current);
+    const res = await sendTelegramMessage(current.telegramSettings, msg);
+    if (res.ok) {
+      showToast({ message: "Günlük rapor Telegram'a gönderildi", tone: 'success' });
+    } else {
+      showToast({
+        message: res.error || 'Günlük rapor gönderilemedi',
+        tone: 'danger',
+      });
+    }
+    return res;
+  }, [showToast]);
+
   const exportDataJson = useCallback(() => {
     return JSON.stringify(data, null, 2);
   }, [data]);
@@ -1033,6 +1094,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     addCustomModule,
     deleteCustomModule,
     updateTelegramSettings,
+    sendDailyReportNow,
     exportDataJson,
     importDataJson,
     resetToSeed,

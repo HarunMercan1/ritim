@@ -149,7 +149,7 @@ export const DeadlinesView: React.FC = () => {
       </div>
 
       {/* Category Filter */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+      <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
         {CATEGORIES.map((cat) => {
           const active = selectedCategory === cat;
           return (
@@ -196,60 +196,72 @@ export const DeadlinesView: React.FC = () => {
                   return (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 px-4 py-3.5 hover:bg-[#22221E]/60 transition-colors group"
+                      className="px-4 py-3.5 hover:bg-[#22221E]/60 transition-colors space-y-2"
                     >
-                      <div className="flex items-start gap-3.5 min-w-0">
-                        <button
-                          type="button"
-                          onClick={() => toggleDeadlineComplete(item.id)}
-                          title={
-                            item.recurrence !== 'none'
-                              ? 'Tamamla ve sonraki döneme taşı'
-                              : 'Tamamlandı işaretle'
-                          }
-                          className="mt-0.5 w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
-                        >
-                          <Check className="w-3 h-3" strokeWidth={2.5} />
-                        </button>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex items-start gap-3.5 min-w-0 flex-1">
+                          <button
+                            type="button"
+                            onClick={() => toggleDeadlineComplete(item.id)}
+                            title={
+                              item.recurrence !== 'none'
+                                ? 'Tamamla ve sonraki döneme taşı'
+                                : 'Tamamlandı işaretle'
+                            }
+                            className="mt-0.5 w-5 h-5 rounded-md border border-white/[0.2] hover:border-[#7BB896] hover:bg-[#7BB896]/15 flex items-center justify-center shrink-0 transition-colors cursor-pointer text-transparent hover:text-[#7BB896]"
+                          >
+                            <Check className="w-3 h-3" strokeWidth={2.5} />
+                          </button>
 
-                        <div className="min-w-0 space-y-0.5">
-                          <div className="flex items-center gap-2 flex-wrap">
-                            <span className="text-[15px] font-medium text-[#F3F1EC]">
-                              {item.title}
-                            </span>
-                            {item.recurrence !== 'none' && (
-                              <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#121210] border hairline text-[#9C988E]">
-                                <Repeat className="w-3 h-3 text-[#E5A95C]" />
-                                {item.recurrence === 'monthly' ? 'Aylık' : 'Yıllık'}
-                              </span>
-                            )}
-                          </div>
-                          <p className="text-xs text-[#9C988E]">
-                            {formatFullDate(item.dueDate)}
-                            {item.dueTime ? ` · ${item.dueTime}` : ''} · {item.category}
-                            {item.notes ? ` · ${item.notes}` : ''}
-                          </p>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 shrink-0">
-                        <span
-                          className={`font-mono text-[11px] font-medium tabular-nums px-2.5 py-1 rounded-lg border ${badgeClass}`}
-                        >
-                          {formatCountdownLabel(item.daysLeft)}
-                        </span>
-                        <div className="hidden sm:flex items-center gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
                           <button
                             type="button"
                             onClick={() => openEditModal(item)}
-                            className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] cursor-pointer"
+                            className="text-left min-w-0 flex-1 cursor-pointer group"
+                          >
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <span className="text-[15px] font-medium text-[#F3F1EC] group-hover:text-[#E5A95C] transition-colors">
+                                {item.title}
+                              </span>
+                              {item.recurrence !== 'none' && (
+                                <span className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#121210] border hairline text-[#9C988E]">
+                                  <Repeat className="w-3 h-3 text-[#E5A95C]" />
+                                  {item.recurrence === 'monthly' ? 'Aylık' : 'Yıllık'}
+                                </span>
+                              )}
+                            </div>
+                          </button>
+                        </div>
+
+                        <span
+                          className={`font-mono text-[11px] font-medium tabular-nums px-2.5 py-1 rounded-lg border shrink-0 ${badgeClass}`}
+                        >
+                          {formatCountdownLabel(item.daysLeft)}
+                        </span>
+                      </div>
+
+                      <div className="flex items-center justify-between gap-2 pl-8.5">
+                        <p className="text-xs text-[#9C988E] min-w-0 truncate">
+                          {formatFullDate(item.dueDate)}
+                          {item.dueTime ? ` · ${item.dueTime}` : ''} · {item.category}
+                          {item.notes ? ` · ${item.notes}` : ''}
+                        </p>
+
+                        <div className="flex items-center gap-1 shrink-0">
+                          <button
+                            type="button"
+                            onClick={() => openEditModal(item)}
+                            title="Düzenle"
+                            aria-label="Tarihi düzenle"
+                            className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
                           >
                             <Edit3 className="w-3.5 h-3.5" />
                           </button>
                           <button
                             type="button"
                             onClick={() => deleteDeadline(item.id)}
-                            className="p-1.5 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#121210] cursor-pointer"
+                            title="Sil"
+                            aria-label="Tarihi sil"
+                            className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -435,20 +447,37 @@ export const DeadlinesView: React.FC = () => {
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
-                >
-                  İptal
-                </button>
-                <button
-                  type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
-                >
-                  Kaydet
-                </button>
+              <div className="flex items-center justify-between gap-2 pt-2">
+                {editing ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      deleteDeadline(editing.id);
+                      setModalOpen(false);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    Sil
+                  </button>
+                ) : (
+                  <span />
+                )}
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setModalOpen(false)}
+                    className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
+                  >
+                    Kaydet
+                  </button>
+                </div>
               </div>
             </form>
           </div>

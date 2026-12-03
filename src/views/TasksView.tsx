@@ -1,20 +1,54 @@
 import React, { useMemo, useState } from 'react';
-import { ArrowRight, Check, CheckSquare, Plus, Trash2 } from 'lucide-react';
+import { ArrowRight, Check, CheckSquare, Edit3, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import { formatShortDate, getTodayKey } from '../lib/date';
-import type { TaskPriority } from '../types';
+import type { TaskItem, TaskPriority } from '../types';
 
 type TaskFilter = 'active' | 'today' | 'completed';
 
 export const TasksView: React.FC = () => {
-  const { data, addTask, toggleTaskComplete, postponeTaskTomorrow, deleteTask } = useApp();
+  const {
+    data,
+    addTask,
+    updateTask,
+    toggleTaskComplete,
+    postponeTaskTomorrow,
+    deleteTask,
+  } = useApp();
 
   const [filter, setFilter] = useState<TaskFilter>('active');
   const [title, setTitle] = useState('');
   const [priority, setPriority] = useState<TaskPriority>('normal');
   const [dueDate, setDueDate] = useState(getTodayKey());
 
+  // Edit modal state
+  const [editingTask, setEditingTask] = useState<TaskItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editPriority, setEditPriority] = useState<TaskPriority>('normal');
+  const [editDueDate, setEditDueDate] = useState('');
+  const [editNotes, setEditNotes] = useState('');
+
   const todayKey = getTodayKey();
+
+  const openEditModal = (task: TaskItem) => {
+    setEditingTask(task);
+    setEditTitle(task.title);
+    setEditPriority(task.priority);
+    setEditDueDate(task.dueDate ?? '');
+    setEditNotes(task.notes ?? '');
+  };
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingTask || !editTitle.trim()) return;
+    updateTask(editingTask.id, {
+      title: editTitle.trim(),
+      priority: editPriority,
+      dueDate: editDueDate || undefined,
+      notes: editNotes.trim() || undefined,
+    });
+    setEditingTask(null);
+  };
 
   const handleQuickCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -193,25 +227,31 @@ export const TasksView: React.FC = () => {
                         {task.title}
                       </span>
                     </div>
-                    {task.dueDate && (
+                    {(task.dueDate || task.notes) && (
                       <p
-                        className={`text-xs font-mono mt-0.5 pl-3.5 ${
+                        className={`text-xs font-mono mt-0.5 pl-3.5 truncate ${
                           isOverdue ? 'text-[#E07A68]' : 'text-[#9C988E]'
                         }`}
                       >
-                        {task.dueDate === todayKey ? 'Bugün' : formatShortDate(task.dueDate)}
+                        {task.dueDate
+                          ? task.dueDate === todayKey
+                            ? 'Bugün'
+                            : formatShortDate(task.dueDate)
+                          : ''}
+                        {task.dueDate && task.notes ? ' · ' : ''}
+                        {task.notes ? <span className="font-sans">{task.notes}</span> : null}
                       </p>
                     )}
                   </div>
                 </div>
 
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-0.5 shrink-0">
                   {!task.completed && (
                     <button
                       type="button"
                       onClick={() => postponeTaskTomorrow(task.id)}
                       title="Yarına ertele"
-                      className="inline-flex items-center gap-1 text-xs text-[#66635B] hover:text-[#E5A95C] px-2 py-1 rounded-lg hover:bg-[#121210] transition-colors cursor-pointer"
+                      className="inline-flex items-center gap-1 text-xs text-[#66635B] hover:text-[#E5A95C] p-2 sm:px-2 sm:py-1.5 rounded-lg hover:bg-[#121210] transition-colors cursor-pointer"
                     >
                       <span className="hidden sm:inline">Yarına at</span>
                       <ArrowRight className="w-3.5 h-3.5" />
@@ -219,9 +259,19 @@ export const TasksView: React.FC = () => {
                   )}
                   <button
                     type="button"
+                    onClick={() => openEditModal(task)}
+                    title="Düzenle"
+                    aria-label="Görevi düzenle"
+                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] transition-colors cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => deleteTask(task.id)}
                     title="Sil"
-                    className="p-1.5 rounded-lg text-[#66635B] hover:text-[#E07A68] hover:bg-[#121210] transition-colors cursor-pointer"
+                    aria-label="Görevi sil"
+                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -229,6 +279,108 @@ export const TasksView: React.FC = () => {
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Edit Task Modal */}
+      {editingTask && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setEditingTask(null)}
+        >
+          <div
+            className="w-full sm:max-w-lg bg-[#1A1A17] border hairline rounded-t-2xl sm:rounded-2xl p-6 animate-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-base font-semibold text-[#F3F1EC]">Görevi Düzenle</h2>
+              <button
+                type="button"
+                onClick={() => setEditingTask(null)}
+                className="text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs text-[#9C988E] mb-1.5">Görev</label>
+                <input
+                  autoFocus
+                  required
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-sm text-[#F3F1EC] focus:outline-none focus:border-[#E5A95C]/50"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs text-[#9C988E] mb-1.5">Tarih</label>
+                  <input
+                    type="date"
+                    value={editDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#121210] border hairline text-sm font-mono text-[#F3F1EC]"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-[#9C988E] mb-1.5">Öncelik</label>
+                  <select
+                    value={editPriority}
+                    onChange={(e) => setEditPriority(e.target.value as TaskPriority)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#121210] border hairline text-sm text-[#F3F1EC]"
+                  >
+                    <option value="low">Düşük</option>
+                    <option value="normal">Normal</option>
+                    <option value="high">Önemli</option>
+                  </select>
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs text-[#9C988E] mb-1.5">Not (opsiyonel)</label>
+                <input
+                  type="text"
+                  value={editNotes}
+                  onChange={(e) => setEditNotes(e.target.value)}
+                  placeholder="Kısa not..."
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#121210] border hairline text-sm text-[#F3F1EC]"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteTask(editingTask.id);
+                    setEditingTask(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Sil
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingTask(null)}
+                    className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
+                  >
+                    Kaydet
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

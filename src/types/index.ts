@@ -106,6 +106,9 @@ export interface TelegramSettings {
   morningSummaryTime: string; // HH:MM
   remindMedications: boolean;
   remindDeadlines: boolean;
+  notifyOnAction: boolean;
+  eveningReportEnabled: boolean;
+  eveningReportTime: string; // HH:MM
   timezone: string;
 }
 

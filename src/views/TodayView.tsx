@@ -1,4 +1,4 @@
-import React, { useMemo } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
   CalendarClock,
@@ -6,6 +6,7 @@ import {
   ChevronRight,
   Pill,
   Plus,
+  Send,
   Sparkles,
 } from 'lucide-react';
 import { useApp } from '../context/AppContext';
@@ -18,6 +19,7 @@ import {
   getGreeting,
   getTodayKey,
 } from '../lib/date';
+import { canSendTelegram } from '../lib/telegram';
 import { getAccent } from '../lib/styles';
 import { ModuleIcon } from '../components/IconPicker';
 import { ProgressRing } from '../components/ProgressRing';
@@ -35,7 +37,20 @@ export const TodayView: React.FC = () => {
     postponeTaskTomorrow,
     toggleCustomItemHabitToday,
     toggleCustomItemComplete,
+    sendDailyReportNow,
   } = useApp();
+
+  const [sendingReport, setSendingReport] = useState(false);
+  const telegramReady = canSendTelegram(data.telegramSettings);
+
+  const handleSendReport = async () => {
+    setSendingReport(true);
+    try {
+      await sendDailyReportNow();
+    } finally {
+      setSendingReport(false);
+    }
+  };
 
   const todayKey = getTodayKey();
   const todayDayIdx = getDayOfWeekIndex(todayKey);
@@ -155,22 +170,36 @@ export const TodayView: React.FC = () => {
         <ProgressRing completed={doneCount} total={totalCount} size={66} />
       </section>
 
-      {/* Quick Add Trigger Bar */}
-      <button
-        type="button"
-        onClick={() => openQuickAdd()}
-        className="w-full flex items-center justify-between px-4 py-3 rounded-2xl bg-[#1A1A17] border hairline hairline-hover hover:bg-[#1E1E1A] transition-all text-left group cursor-pointer"
-      >
-        <span className="flex items-center gap-3 text-sm text-[#9C988E] group-hover:text-[#F3F1EC] transition-colors">
-          <span className="w-6 h-6 rounded-lg bg-[#E5A95C]/15 text-[#E5A95C] flex items-center justify-center">
-            <Plus className="w-3.5 h-3.5" strokeWidth={2.25} />
+      {/* Quick Add Trigger Bar + 1-Tap Daily Report */}
+      <div className="flex flex-col sm:flex-row gap-2.5">
+        <button
+          type="button"
+          onClick={() => openQuickAdd()}
+          className="flex-1 flex items-center justify-between px-4 py-3 rounded-2xl bg-[#1A1A17] border hairline hairline-hover hover:bg-[#1E1E1A] transition-all text-left group cursor-pointer"
+        >
+          <span className="flex items-center gap-3 text-sm text-[#9C988E] group-hover:text-[#F3F1EC] transition-colors">
+            <span className="w-6 h-6 rounded-lg bg-[#E5A95C]/15 text-[#E5A95C] flex items-center justify-center">
+              <Plus className="w-3.5 h-3.5" strokeWidth={2.25} />
+            </span>
+            Yeni ilaç, tarih veya görev ekle...
           </span>
-          Yeni ilaç, tarih veya görev ekle...
-        </span>
-        <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-[#66635B] px-2 py-0.5 rounded-md bg-[#121210] border hairline">
-          N
-        </span>
-      </button>
+          <span className="hidden sm:inline-flex items-center gap-1 font-mono text-[11px] text-[#66635B] px-2 py-0.5 rounded-md bg-[#121210] border hairline">
+            N
+          </span>
+        </button>
+
+        {telegramReady && (
+          <button
+            type="button"
+            disabled={sendingReport}
+            onClick={handleSendReport}
+            className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-2xl bg-[#1A1A17] border hairline hairline-hover hover:bg-[#1E1E1A] text-xs font-medium text-[#9C988E] hover:text-[#7BB896] transition-colors disabled:opacity-50 shrink-0 cursor-pointer"
+          >
+            <Send className="w-3.5 h-3.5 text-[#7BB896]" />
+            <span>{sendingReport ? 'Gönderiliyor...' : "Günlük Raporu Telegram'a At"}</span>
+          </button>
+        )}
+      </div>
 
       {/* 1. Today's Medications */}
       {isEnabled('medications') && (

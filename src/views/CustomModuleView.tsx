@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Check, Plus, Trash2 } from 'lucide-react';
+import { Check, Edit3, Plus, Trash2, X } from 'lucide-react';
 import { useApp } from '../context/AppContext';
 import {
   addDays,
@@ -10,13 +10,14 @@ import {
   getTodayKey,
 } from '../lib/date';
 import { getAccent } from '../lib/styles';
-import type { ModuleConfig } from '../types';
+import type { CustomItem, ModuleConfig } from '../types';
 import { ModuleIcon } from '../components/IconPicker';
 
 export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module }) => {
   const {
     data,
     addCustomItem,
+    updateCustomItem,
     deleteCustomItem,
     toggleCustomItemHabitToday,
     toggleCustomItemComplete,
@@ -25,6 +26,11 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
   const [title, setTitle] = useState('');
   const [subtitle, setSubtitle] = useState('');
   const [dueDate, setDueDate] = useState(addDays(getTodayKey(), 7));
+
+  const [editingItem, setEditingItem] = useState<CustomItem | null>(null);
+  const [editTitle, setEditTitle] = useState('');
+  const [editSubtitle, setEditSubtitle] = useState('');
+  const [editDueDate, setEditDueDate] = useState('');
 
   const todayKey = getTodayKey();
   const last7Days = useMemo(() => getLast7DayKeys(), []);
@@ -46,6 +52,24 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
     });
     setTitle('');
     setSubtitle('');
+  };
+
+  const openEditModal = (item: CustomItem) => {
+    setEditingItem(item);
+    setEditTitle(item.title);
+    setEditSubtitle(item.subtitle ?? '');
+    setEditDueDate(item.dueDate ?? addDays(todayKey, 7));
+  };
+
+  const handleSaveEdit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingItem || !editTitle.trim()) return;
+    updateCustomItem(editingItem.id, {
+      title: editTitle.trim(),
+      subtitle: editSubtitle.trim() || undefined,
+      dueDate: module.template === 'countdown' ? editDueDate : undefined,
+    });
+    setEditingItem(null);
   };
 
   const templateLabel =
@@ -177,9 +201,9 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
                   </div>
                 </div>
 
-                <div className="flex items-center gap-3 shrink-0">
+                <div className="flex items-center gap-1.5 shrink-0">
                   {isHabit && (
-                    <div className="hidden sm:flex items-center gap-1">
+                    <div className="hidden sm:flex items-center gap-1 mr-1.5">
                       {last7Days.map((day) => {
                         const checked = (item.completedDates ?? []).includes(day);
                         return (
@@ -211,8 +235,19 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
 
                   <button
                     type="button"
+                    onClick={() => openEditModal(item)}
+                    title="Düzenle"
+                    aria-label="Kaydı düzenle"
+                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#F3F1EC] hover:bg-[#121210] cursor-pointer"
+                  >
+                    <Edit3 className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => deleteCustomItem(item.id)}
-                    className="p-1.5 rounded-lg text-[#66635B] hover:text-[#E07A68] hover:bg-[#121210] cursor-pointer"
+                    title="Sil"
+                    aria-label="Kaydı sil"
+                    className="p-2 rounded-lg text-[#9C988E] hover:text-[#E07A68] hover:bg-[#E07A68]/10 cursor-pointer"
                   >
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
@@ -220,6 +255,95 @@ export const CustomModuleView: React.FC<{ module: ModuleConfig }> = ({ module })
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Edit Custom Item Modal */}
+      {editingItem && (
+        <div
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          onClick={() => setEditingItem(null)}
+        >
+          <div
+            className="w-full sm:max-w-lg bg-[#1A1A17] border hairline rounded-t-2xl sm:rounded-2xl p-6 animate-modal"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between mb-5">
+              <h2 className="text-base font-semibold text-[#F3F1EC]">Kaydı Düzenle</h2>
+              <button
+                type="button"
+                onClick={() => setEditingItem(null)}
+                className="text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-4">
+              <div>
+                <label className="block text-xs text-[#9C988E] mb-1.5">Başlık</label>
+                <input
+                  autoFocus
+                  required
+                  type="text"
+                  value={editTitle}
+                  onChange={(e) => setEditTitle(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#121210] border hairline text-sm text-[#F3F1EC] focus:outline-none focus:border-[#E5A95C]/50"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs text-[#9C988E] mb-1.5">Alt Bilgi (opsiyonel)</label>
+                <input
+                  type="text"
+                  value={editSubtitle}
+                  onChange={(e) => setEditSubtitle(e.target.value)}
+                  className="w-full px-3.5 py-2 rounded-xl bg-[#121210] border hairline text-sm text-[#F3F1EC]"
+                />
+              </div>
+
+              {module.template === 'countdown' && (
+                <div>
+                  <label className="block text-xs text-[#9C988E] mb-1.5">Tarih</label>
+                  <input
+                    type="date"
+                    value={editDueDate}
+                    onChange={(e) => setEditDueDate(e.target.value)}
+                    className="w-full px-3 py-2 rounded-xl bg-[#121210] border hairline text-sm font-mono text-[#F3F1EC]"
+                  />
+                </div>
+              )}
+
+              <div className="flex items-center justify-between gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    deleteCustomItem(editingItem.id);
+                    setEditingItem(null);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-medium text-[#E07A68] hover:bg-[#E07A68]/10 transition-colors cursor-pointer"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  Sil
+                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setEditingItem(null)}
+                    className="px-4 py-2 rounded-xl text-sm text-[#9C988E] hover:text-[#F3F1EC] cursor-pointer"
+                  >
+                    İptal
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-5 py-2 rounded-xl bg-[#E5A95C] text-[#121210] text-sm font-semibold hover:bg-[#ebb66f] cursor-pointer"
+                  >
+                    Kaydet
+                  </button>
+                </div>
+              </div>
+            </form>
+          </div>
         </div>
       )}
     </div>

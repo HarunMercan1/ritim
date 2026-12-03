@@ -143,6 +143,9 @@ interface TelegramSettingsRow {
   morning_summary_time: string;
   remind_medications: boolean;
   remind_deadlines: boolean;
+  notify_on_action?: boolean;
+  evening_report_enabled?: boolean;
+  evening_report_time?: string;
   timezone: string;
 }
 
@@ -302,6 +305,9 @@ export async function fetchCloudState(userId: string): Promise<{
         morningSummaryTime: tgRow.morning_summary_time,
         remindMedications: tgRow.remind_medications,
         remindDeadlines: tgRow.remind_deadlines,
+        notifyOnAction: tgRow.notify_on_action ?? true,
+        eveningReportEnabled: tgRow.evening_report_enabled ?? true,
+        eveningReportTime: tgRow.evening_report_time ?? '21:30',
         timezone: tgRow.timezone,
       }
     : { ...DEFAULT_TELEGRAM_SETTINGS };
@@ -454,6 +460,9 @@ export async function pushCloudState(
     morning_summary_time: state.telegramSettings.morningSummaryTime,
     remind_medications: state.telegramSettings.remindMedications,
     remind_deadlines: state.telegramSettings.remindDeadlines,
+    notify_on_action: state.telegramSettings.notifyOnAction,
+    evening_report_enabled: state.telegramSettings.eveningReportEnabled,
+    evening_report_time: state.telegramSettings.eveningReportTime,
     timezone: state.telegramSettings.timezone,
     updated_at: new Date().toISOString(),
   };

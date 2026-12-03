@@ -51,6 +51,9 @@ export const DEFAULT_TELEGRAM_SETTINGS: TelegramSettings = {
   morningSummaryTime: '09:00',
   remindMedications: true,
   remindDeadlines: true,
+  notifyOnAction: true,
+  eveningReportEnabled: true,
+  eveningReportTime: '21:30',
   timezone: 'Europe/Istanbul',
 };
 
