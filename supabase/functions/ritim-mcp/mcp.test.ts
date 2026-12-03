@@ -5,7 +5,7 @@
 import { createHandler } from './mcp.ts';
 
 const USER = '11111111-2222-3333-4444-555555555555';
-const SECRET = 'test-secret-abc';
+const SECRET = 'test-secret-abc-123456';
 const db: Record<string, unknown>[] = [
   { id: 'dl-old', user_id: USER, title: 'Elektrik faturası', due_date: '2020-01-01', due_time: null, category: 'Fatura', recurrence: 'none', remind_days_before: 3, notes: null, completed: false },
   { id: 'dl-other', user_id: 'someone-else', title: 'Başkasının KPSS kaydı', due_date: '2099-01-01', due_time: null, category: 'Resmi', recurrence: 'none', remind_days_before: 3, notes: null, completed: false },
@@ -119,6 +119,13 @@ check('arama küçük harfle çalışıyor', search.content[0].text.startsWith('
 const ranged = await call('list_deadlines', { from: '2027-01-01', to: '2027-02-28' });
 check('tarih aralığı filtresi', ranged.content[0].text.startsWith('1 kayıt') && ranged.content[0].text.includes('Sağlık'), ranged.content[0].text);
 check('tüm sorgular kullanıcı id ile sınırlı', seenRequests.filter((s) => s.startsWith('GET')).every((s) => s.includes(`user_id=eq.${USER}`)));
+
+// Özet (hash) ile doğrulama
+const { createHash } = await import('node:crypto');
+const hashed = createHandler({ secretHash: createHash('sha256').update(SECRET).digest('hex'), userId: USER, supabaseUrl: 'https://fake.supabase.co', serviceKey: 'svc-key', fetchImpl: fakeFetch });
+const ping = (u: string) => hashed(new Request(u, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'ping' }) }));
+check('hash ile doğru anahtar -> 200', (await ping(BASE)).status === 200);
+check('hash ile yanlış anahtar -> 404', (await ping('https://fake.supabase.co/functions/v1/ritim-mcp/test-secret-abd-123456')).status === 404);
 
 const unknown = await rpc('tools/call', { name: 'sil', arguments: {} });
 check('bilinmeyen araç -> JSON-RPC hatası', unknown.body.error?.code === -32602);

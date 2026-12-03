@@ -4,7 +4,8 @@
 // böylece hem Deno (Edge Function) hem Node (yerel test) içinde çalışır.
 
 export interface McpConfig {
-  secret: string; // URL'deki gizli anahtar
+  secret?: string; // URL'deki gizli anahtar (düz metin)
+  secretHash?: string; // ya da anahtarın SHA-256 özeti (hex); anahtarın kendisini saklamamak için
   userId: string; // Ritim'deki Supabase kullanıcı id'si (auth.users.id)
   supabaseUrl: string;
   serviceKey: string;
@@ -81,6 +82,11 @@ function safeEqual(a: string, b: string): boolean {
   let diff = 0;
   for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
   return diff === 0;
+}
+
+async function sha256Hex(text: string): Promise<string> {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
 }
 
 function isValidDate(s: unknown): s is string {
@@ -252,7 +258,11 @@ export function createHandler(cfg: McpConfig) {
     const url = new URL(req.url);
     const pathKey = url.pathname.split('/').filter(Boolean).pop() ?? '';
     const key = url.searchParams.get('key') ?? pathKey;
-    if (!cfg.secret || !safeEqual(key, cfg.secret)) {
+    const expectedHash = cfg.secretHash?.trim().toLowerCase();
+    const authorized = expectedHash
+      ? key.length >= 16 && safeEqual(await sha256Hex(key), expectedHash)
+      : !!cfg.secret && safeEqual(key, cfg.secret);
+    if (!authorized) {
       return new Response('Not found', { status: 404 });
     }
     if (req.method !== 'POST') {
